@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS RAG — Multimodal Analytics Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <path d="M6.5 1L11 4V9L6.5 12L2 9V4L6.5 1Z" stroke="white" stroke-width="1.2" fill="none"/>
+          <circle cx="6.5" cy="6.5" r="1.5" fill="white"/>
+        </svg>
+      </div>
+      <span class="logo-text">NEXUS RAG</span>
+      <span class="logo-badge">v2.1</span>
+    </div>
+    <div class="topbar-sep"></div>
+    <button class="topbar-tab active" onclick="switchTab('chat')">◈ Chat</button>
+    <button class="topbar-tab" onclick="switchTab('insights')">◉ Insights</button>
+    <button class="topbar-tab" onclick="switchTab('upload')">⊕ Ingest</button>
+    <button class="topbar-tab" onclick="switchTab('pipeline')">⌬ Pipeline</button>
+    <button class="topbar-tab" onclick="switchTab('report')">☷ Report</button>
+    <div class="topbar-right">
+      <div class="status-dot"></div>
+      <span class="status-txt">ONLINE</span>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">Workspace</div>
+    <div id="docList"></div>
+    <div class="sidebar-upload">
+      <button class="upload-btn" onclick="switchTab('upload')">+ Add Document</button>
+    </div>
+    <div class="sidebar-stats">
+      <div class="stat-cell"><div class="stat-val" id="statDocs">5</div><div class="stat-lbl">Documents</div></div>
+      <div class="stat-cell"><div class="stat-val" id="statChunks">142</div><div class="stat-lbl">Chunks</div></div>
+      <div class="stat-cell"><div class="stat-val" id="statEmb">98%</div><div class="stat-lbl">Indexed</div></div>
+      <div class="stat-cell"><div class="stat-val" id="statQ">23</div><div class="stat-lbl">Queries</div></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="tab-panels">
+
+      <!-- CHAT -->
+      <div class="panel active" id="panel-chat">
+        <div class="chat-context-bar">
+          <span class="ctx-label">Context:</span>
+          <span class="ctx-chip" id="ctx-all">All Docs</span>
+          <span id="ctxChips"></span>
+        </div>
+        <div class="chat-area" id="chatArea">
+          <div class="msg ai">
+            <span class="msg-label">NEXUS · 00:00</span>
+            <div class="msg-bubble">
+              Multimodal RAG Workspace initialized. I have access to <strong>5 documents</strong> across text, image, and sensor data modalities.<br><br>
+              Try: <em>"Summarize the key findings from the PDF report"</em> or <em>"What anomalies appear in the sensor logs?"</em>
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea class="chat-textarea" id="chatInput" rows="1"
+            placeholder="Query your documents... (Shift+Enter for new line)"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">SEND →</button>
+        </div>
+      </div>
+
+      <!-- INSIGHTS -->
+      <div class="panel" id="panel-insights">
+        <div class="insights-grid">
+          <div class="icard wide">
+            <div class="icard-header">
+              <span class="icard-title">Document Overview</span>
+              <button class="gen-btn" onclick="generateInsights()">↻ Refresh</button>
+            </div>
+            <div id="insightsOverview" class="insight-text">Click "Refresh" to generate AI-powered insights across all documents.</div>
+          </div>
+          <div class="icard">
+            <div class="icard-header"><span class="icard-title">Entity Distribution</span><span class="icard-tag tag-pdf">NLP</span></div>
+            <div id="entityBars"></div>
+          </div>
+          <div class="icard">
+            <div class="icard-header"><span class="icard-title">Modality Breakdown</span><span class="icard-tag tag-img">MULTI</span></div>
+            <div id="modalityBars"></div>
+          </div>
+          <div class="icard wide">
+            <div class="icard-header"><span class="icard-title">Key Metadata</span><span class="icard-tag tag-csv">STRUCTURED</span></div>
+            <div id="metaTable"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPLOAD -->
+      <div class="panel" id="panel-upload">
+        <div class="upload-panel">
+          <div class="drop-zone" id="dropZone"
+            onclick="document.getElementById('fileInput').click()"
+            ondragover="handleDragOver(event)"
+            ondrop="handleDrop(event)"
+            ondragleave="this.classList.remove('dragover')">
+            <div class="drop-icon">⬡</div>
+            <div class="drop-title">Drop files to ingest</div>
+            <div class="drop-sub">Drag & drop or click to select documents for multimodal processing</div>
+            <div class="drop-types">
+              <span class="type-badge pdf-badge">PDF</span>
+              <span class="type-badge img-badge">PNG/JPG</span>
+              <span class="type-badge csv-badge">CSV</span>
+              <span class="type-badge log-badge">LOG/TXT</span>
+              <span class="type-badge json-badge">JSON</span>
+            </div>
+          </div>
+          <input type="file" id="fileInput" multiple
+            accept=".pdf,.png,.jpg,.jpeg,.csv,.txt,.log,.json"
+            onchange="handleFileSelect(event)">
+          <div class="upload-queue" id="uploadQueue"></div>
+          <button class="process-btn" id="processBtn" style="display:none" onclick="processFiles()">⚡ Ingest & Embed All</button>
+        </div>
+      </div>
+
+      <!-- PIPELINE -->
+      <div class="panel" id="panel-pipeline">
+        <div class="pipeline-panel">
+          <div class="pipe-title">Processing Architecture</div>
+          <div class="pipe-flow" id="pipeFlow"></div>
+        </div>
+      </div>
+
+      <!-- REPORT -->
+      <div class="panel" id="panel-report">
+        <div class="report-panel">
+          <div class="report-header">
+            <div class="report-title">Multimodal Analysis Report</div>
+            <div class="report-subtitle" id="reportMeta">Generated: — · Documents: 5 · Engine: Claude Sonnet</div>
+          </div>
+          <div id="reportBody">
+            <div class="report-empty">Run a query or generate insights to populate this report →</div>
+          </div>
+          <div class="export-bar" id="exportBar" style="display:none">
+            <button class="exp-btn" onclick="exportJSON()">⬇ Export JSON</button>
+            <button class="exp-btn" onclick="exportMarkdown()">⬇ Download Markdown</button>
+            <button class="exp-btn" onclick="copyReport()">⬇ Copy to Clipboard</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=2"></script>
+</body>
+</html>
